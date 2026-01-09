@@ -1,0 +1,49 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "QTM 447: Optimization Modules"
+  page-navigation: true
+  sidebar:
+    style: "docked"
+    search: true
+    contents:
+      - section: "Overview"
+        contents:
+          - optimization/00_overview.qmd
+      - section: "Gradients and The Chain Rule"
+        contents:
+          - optimization/01_matrix_derivatives.qmd
+          - optimization/02_gradients_jacobians_hessians.qmd
+          - optimization/03_comp_graphs_chain_rule.qmd
+          - optimization/04_binary_logistic_derivatives.qmd
+          - optimization/05_multinomial_logistic_derivatives.qmd
+      - section: "Optimization via Gradient Descent"
+        contents:
+          - optimization/06_gradient_descent.qmd
+          - optimization/07_stepsize_and_pathologies.qmd
+          - optimization/08_newtons_method.qmd
+          - optimization/09_momentum.qmd
+          - optimization/10_adaptive_gradients.qmd
+          - optimization/11_adam.qmd
+      - section: "Stochastic Gradient Descent And Beyond"
+        contents:
+          - optimization/12_stochastic_gradient_descent.qmd
+          - optimization/14_sharp_vs_flat.qmd
+          - optimization/13_implicit_regularization.qmd
+          - optimization/15_scheduling_convergence.qmd
+          - optimization/16_batch_norm.qmd
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-location: right
+    html-math-method: katex
+    code-fold: true
+    code-tools: true
+    css: styles.css
+
+execute:
+  freeze: auto

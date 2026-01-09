@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.3.450">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>QTM 447: Optimization Modules - 14: Implicit Regularization of Stochastic Gradient Descent</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../optimization/15_scheduling_convergence.html" rel="next">
+<link href="../optimization/14_sharp_vs_flat.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 20,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@0.15.1/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.1/dist/katex.min.css">
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-sidebar docked">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar,#quarto-sidebar-glass" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+      <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../optimization/12_stochastic_gradient_descent.html">Stochastic Gradient Descent And Beyond</a></li><li class="breadcrumb-item"><a href="../optimization/13_implicit_regularization.html">14: Implicit Regularization of Stochastic Gradient Descent</a></li></ol></nav>
+      <a class="flex-grow-1" role="button" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar,#quarto-sidebar-glass" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+      </a>
+      <button type="button" class="btn quarto-search-button" aria-label="" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">QTM 447: Optimization Modules</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text">Overview</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/00_overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">00: Overview</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text">Gradients and The Chain Rule</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/01_matrix_derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">01: Matrix Derivatives</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/02_gradients_jacobians_hessians.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">02: Gradients, Jacobians, and Hessians</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/03_comp_graphs_chain_rule.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">03: Computational Graphs &amp; Chain Rule</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/04_binary_logistic_derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">04: Binary Logistic Derivatives</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/05_multinomial_logistic_derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">05: Multinomial Logistic Derivatives</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text">Optimization via Gradient Descent</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/06_gradient_descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">06: Gradient Descent</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/07_stepsize_and_pathologies.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">07: Step Size &amp; Pathologies</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/08_newtons_method.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">08: Newton’s Method</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/09_momentum.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">09: Momentum</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/10_adaptive_gradients.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">10: Adaptive Gradients</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/11_adam.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">11: The Modern Optimizer: Adam</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text">Stochastic Gradient Descent And Beyond</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/12_stochastic_gradient_descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">12: Stochastic Gradient Descent</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/14_sharp_vs_flat.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">13: Sharp vs Flat</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/13_implicit_regularization.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">14: Implicit Regularization of Stochastic Gradient Descent</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/15_scheduling_convergence.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">15: Scheduling &amp; Convergence</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../optimization/16_batch_norm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">16: Conditioning the Landscape (Batch Norm)</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar,#quarto-sidebar-glass"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#the-mystery-of-generalization" id="toc-the-mystery-of-generalization" class="nav-link active" data-scroll-target="#the-mystery-of-generalization">The Mystery of Generalization</a></li>
+  <li><a href="#the-stochastic-differential-equation-sde-view" id="toc-the-stochastic-differential-equation-sde-view" class="nav-link" data-scroll-target="#the-stochastic-differential-equation-sde-view">1. The Stochastic Differential Equation (SDE) View</a>
+  <ul class="collapse">
+  <li><a href="#breaking-it-down" id="toc-breaking-it-down" class="nav-link" data-scroll-target="#breaking-it-down">Breaking it Down</a></li>
+  </ul></li>
+  <li><a href="#explicit-link-to-ridge-regression" id="toc-explicit-link-to-ridge-regression" class="nav-link" data-scroll-target="#explicit-link-to-ridge-regression">2. Explicit link to Ridge Regression</a>
+  <ul class="collapse">
+  <li><a href="#connection-to-minimum-norm" id="toc-connection-to-minimum-norm" class="nav-link" data-scroll-target="#connection-to-minimum-norm">Connection to Minimum Norm</a></li>
+  </ul></li>
+  <li><a href="#sgd-as-implicit-regularization" id="toc-sgd-as-implicit-regularization" class="nav-link" data-scroll-target="#sgd-as-implicit-regularization">3. SGD as Implicit Regularization</a></li>
+  <li><a href="#simulation-infinite-solutions" id="toc-simulation-infinite-solutions" class="nav-link" data-scroll-target="#simulation-infinite-solutions">4. Simulation: Infinite Solutions</a></li>
+  <li><a href="#early-stopping-as-implicit-regularization" id="toc-early-stopping-as-implicit-regularization" class="nav-link" data-scroll-target="#early-stopping-as-implicit-regularization">5. Early Stopping as Implicit Regularization</a>
+  <ul class="collapse">
+  <li><a href="#the-mechanism" id="toc-the-mechanism" class="nav-link" data-scroll-target="#the-mechanism">The Mechanism</a></li>
+  <li><a href="#simulation-the-validation-u-shape" id="toc-simulation-the-validation-u-shape" class="nav-link" data-scroll-target="#simulation-the-validation-u-shape">Simulation: The Validation “U-Shape”</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title">14: Implicit Regularization of Stochastic Gradient Descent</h1><button type="button" class="btn code-tools-button dropdown-toggle" id="quarto-code-tools-menu" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi"></i> Code</button><ul class="dropdown-menu dropdown-menu-end" aria-labelelledby="quarto-code-tools-menu"><li><a id="quarto-show-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Show All Code</a></li><li><a id="quarto-hide-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Hide All Code</a></li><li><hr class="dropdown-divider"></li><li><a id="quarto-view-source" class="dropdown-item" href="javascript:void(0)" role="button">View Source</a></li></ul></div></div>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+</header>
+
+<section id="the-mystery-of-generalization" class="level2">
+<h2 class="anchored" data-anchor-id="the-mystery-of-generalization">The Mystery of Generalization</h2>
+<p>In classical statistics, if you have a model with <span class="math inline">P=1,000,000</span> parameters and <span class="math inline">N=50,000</span> data points, you would expect massive <strong>overfitting</strong>. The model should memorize the training data and fail completely on test data.</p>
+<p>Yet, Deep Neural Networks (<span class="math inline">\text{Parameters} \gg \text{Data}</span>) generalize remarkably well. Why?</p>
+<p>As we saw in the previous tab, the noise in stochastic gradient descent allows the optimizer to escape sharp minima and travel towards flat minima which are more likely to generalize well.</p>
+<p>It turns out that <strong>SGD is not just an optimization algorithm; it is also a Regularizer.</strong></p>
+<p>Even without adding an explicit penalty term (like <span class="math inline">+\lambda \|w\|^2</span>) to our loss function, the dynamics of SGD <em>implicitly</em> prefer solutions with small norms in the same way as L2 regularization!</p>
+<hr>
+</section>
+<section id="the-stochastic-differential-equation-sde-view" class="level2">
+<h2 class="anchored" data-anchor-id="the-stochastic-differential-equation-sde-view">1. The Stochastic Differential Equation (SDE) View</h2>
+<p>To understand why SGD works differently than standard Gradient Descent, we need to stop looking at it as an algorithm and start looking at it as a <strong>physical process</strong>.</p>
+<p>The standard SGD update rule is: <span class="math display"> w_{t+1} = w_t - \eta \tilde{g}(w_t) </span></p>
+<p>where <span class="math inline">\tilde{g}(w_t)</span> is the stochastic gradient calculated on a mini-batch. We can mathematically decompose this into two parts: the <strong>True Gradient</strong> (signal) and the <strong>variance</strong> of the mini-batch (noise).</p>
+<p><span class="math display"> \tilde{g}(w_t) = \underbrace{\nabla L(w_t)}_{\text{Signal}} + \underbrace{\epsilon_t}_{\text{Noise}} </span></p>
+<p>If we imagine taking smaller and smaller steps (<span class="math inline">\eta \to 0</span>) but taking more of them, this discrete process turns into a continuous curve described by a <strong>Stochastic Differential Equation (SDE)</strong>:</p>
+<p><span class="math display"> dW_t = \underbrace{-\nabla L(W_t) dt}_{\text{Drift}} + \underbrace{\sqrt{\frac{\eta}{B} \Sigma(W_t)} dB_t}_{\text{Diffusion}} </span></p>
+<section id="breaking-it-down" class="level3">
+<h3 class="anchored" data-anchor-id="breaking-it-down">Breaking it Down</h3>
+<p>This equation describes a particle moving through a landscape, influenced by two forces:</p>
+<ol type="1">
+<li><strong>The Drift Terms (<span class="math inline">-\nabla L</span>)</strong>: This is <strong>Gravity</strong>.
+<ul>
+<li>It pulls the weights steadily downhill towards the nearest minimum.</li>
+<li>In full-batch Gradient Descent, this is the <em>only</em> term that exists.</li>
+</ul></li>
+<li><strong>The Diffusion Term (<span class="math inline">\sqrt{\dots} dB_t</span>)</strong>: This is <strong>Temperature (Heat)</strong>.
+<ul>
+<li><span class="math inline">dB_t</span> represents Brownian Motion—random jittering in all directions.</li>
+<li>Crucially, the magnitude of this jitter is determined by the <strong>Learning Rate (<span class="math inline">\eta</span>)</strong> and the <strong>Noise Covariance (<span class="math inline">\Sigma</span>)</strong>.</li>
+</ul></li>
+</ol>
+<hr>
+</section>
+</section>
+<section id="explicit-link-to-ridge-regression" class="level2">
+<h2 class="anchored" data-anchor-id="explicit-link-to-ridge-regression">2. Explicit link to Ridge Regression</h2>
+<p>Let’s look at the noise covariance <span class="math inline">\Sigma(w_t)</span>. The noise comes from the variability of gradients across the mini-batch.</p>
+<p>For a linear model (Least Squares), the noise covariance is proportional to the Hessian <span class="math inline">H</span>: <span class="math display"> \Sigma \approx H </span></p>
+<p>If we analyze the stationary distribution of this SDE, the term acts like a penalty. Specifically, Smith &amp; Le (2018) showed that maximizing the probability path of this SDE is equivalent to minimizing a modified loss function:</p>
+<p><span class="math display"> \min_w L(w) + \frac{\eta}{4B} \| \nabla L(w) \|^2 </span></p>
+<ul>
+<li><span class="math inline">\eta</span>: Learning Rate</li>
+<li><span class="math inline">B</span>: Batch Size</li>
+</ul>
+<p>This is called <strong>Implicit Gradient Regularization</strong>. SGD penalizes <strong>sharp</strong> regions of the loss function (where <span class="math inline">\| \nabla L(w) \|^2</span> is large) and prefers <strong>flat</strong> regions.</p>
+<section id="connection-to-minimum-norm" class="level3">
+<h3 class="anchored" data-anchor-id="connection-to-minimum-norm">Connection to Minimum Norm</h3>
+<p>For over-parameterized linear regression initialized at zero, SGD converges to the specific solution that solves <span class="math inline">Xw=y</span> while minimizing the <strong>L2 Euclidean Norm</strong> <span class="math inline">\|w\|_2</span>.</p>
+<p><span class="math display"> \min \|w\|_2 \quad \text{subject to} \quad Xw = y </span></p>
+<p>This is exactly what <strong>Ridge Regression</strong> (L2 Regularization) tries to achieve explicitly!</p>
+<hr>
+</section>
+</section>
+<section id="sgd-as-implicit-regularization" class="level2">
+<h2 class="anchored" data-anchor-id="sgd-as-implicit-regularization">3. SGD as Implicit Regularization</h2>
+<p>Together, all of this implies a recipe that allows SGD to find generalizable solutions that mimic those that would be given adding explicit L2 regularization to our loss function:</p>
+<ol type="1">
+<li>Use SGD with a small (but not too small) learning rate</li>
+<li>Use SGD with a small (but not too small) batch size</li>
+<li>Initialize all unknown parameters at or close to zero</li>
+</ol>
+<p>What this means is that fitting models using SGD will seek out more generalizable solution through:</p>
+<ul>
+<li>Avoiding sharp minima</li>
+<li>Choosing solutions that mimic that of a Ridge penalty</li>
+</ul>
+<hr>
+</section>
+<section id="simulation-infinite-solutions" class="level2">
+<h2 class="anchored" data-anchor-id="simulation-infinite-solutions">4. Simulation: Infinite Solutions</h2>
+<p>Let’s simulate an over-parameterized problem. * <strong>Data</strong>: <span class="math inline">N=50</span> samples. * <strong>Features</strong>: <span class="math inline">P=100</span> dimensions. * <strong>True Model</strong>: Only 2 features matter. The other 98 are noise (but correlated noise).</p>
+<p>In this overparameterized scenario, there are an infinite number of solutions to this system that have exactly zero loss.</p>
+<p>However, there is one solution that we think is best because it represents the <strong>simplest model</strong>:</p>
+<p><strong>The Minimum Norm Solution</strong>: The solution <span class="math inline">w^*</span> that satisfies the equations but has the smallest possible length (<span class="math inline">\|w\|_2</span>). This corresponds to the solution found by <strong>Ridge Regression</strong> (as <span class="math inline">\lambda \to 0</span>).</p>
+<p>It turns out that SGD starting at <span class="math inline">\mathbf 0</span> will find this point! The connection actually runs even deeper:</p>
+<ol type="1">
+<li><p>Let the <strong>path</strong> of solutions defined by a Ridge regression solution be given as the set of coefficients that minimize the following objective: <span class="math display">\underset{\mathbf w^*}{\min} L(\mathbf w; \mathbf x, y) - \lambda \|\mathbf w \|^2</span> where <span class="math inline">\lambda</span> is the standard Ridge tuning parameter for all values of <span class="math inline">\lambda</span> between 0 and <span class="math inline">\infty</span></p></li>
+<li><p>Define the coefficient path for SGD under the same loss function without the Ridge penalty with sufficiently small <span class="math inline">\eta</span> as the steps SGD takes from its starting point at <span class="math inline">\mathbf 0</span> to its final converged location.</p></li>
+</ol>
+<p>These two paths will be <strong>startingly similar</strong>!</p>
+<div class="cell" data-execution_count="1">
+<details>
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.decomposition <span class="im">import</span> PCA</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> Ridge</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>np.random.seed(<span class="dv">42</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Setup Over-parameterized Linear Problem</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">50</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>P <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>Z <span class="op">=</span> np.random.randn(N, P)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>Cov <span class="op">=</span> np.random.randn(P, P)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> Z <span class="op">@</span> Cov</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> (X <span class="op">-</span> X.mean(axis<span class="op">=</span><span class="dv">0</span>)) <span class="op">/</span> (X.std(axis<span class="op">=</span><span class="dv">0</span>) <span class="op">+</span> <span class="fl">1e-8</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>w_true <span class="op">=</span> np.zeros(P)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>w_true[<span class="dv">0</span>] <span class="op">=</span> <span class="fl">3.0</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>w_true[<span class="dv">1</span>] <span class="op">=</span> <span class="op">-</span><span class="fl">2.0</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> X <span class="op">@</span> w_true <span class="op">+</span> np.random.randn(N) <span class="op">*</span> <span class="fl">0.1</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Compute Ridge Path (Lambda: Infinity -&gt; Zero)</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="co"># We use logspace to span a huge range of lambdas</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>lambdas <span class="op">=</span> np.logspace(<span class="dv">4</span>, <span class="op">-</span><span class="dv">5</span>, <span class="dv">100</span>)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>ridge_path <span class="op">=</span> []</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> lam <span class="kw">in</span> lambdas:</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    model <span class="op">=</span> Ridge(alpha<span class="op">=</span>lam, fit_intercept<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    model.fit(X, y)</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    ridge_path.append(model.coef_)</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>ridge_path <span class="op">=</span> np.array(ridge_path)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Compute SGD Path (Time: 0 -&gt; Max)</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="co"># Use a very small learning rate to approximate continuous gradient flow</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> np.zeros(P)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>sgd_path <span class="op">=</span> [w.copy()]</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>lr <span class="op">=</span> <span class="fl">0.001</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> <span class="dv">10000</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(steps):</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Full batch for cleaner visualization to match theory, </span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    <span class="co"># but works with mini-batch too (just noisier)</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    grad <span class="op">=</span> X.T <span class="op">@</span> (X <span class="op">@</span> w <span class="op">-</span> y)</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    w <span class="op">=</span> w <span class="op">-</span> lr <span class="op">*</span> grad</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    sgd_path.append(w.copy())</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>sgd_path <span class="op">=</span> np.array(sgd_path)</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Visualization via PCA</span></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a><span class="co"># Combine data to learn common projection</span></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>combined_data <span class="op">=</span> np.vstack([ridge_path, sgd_path])</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>pca <span class="op">=</span> PCA(n_components<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>all_pca <span class="op">=</span> pca.fit_transform(combined_data)</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>n_ridge <span class="op">=</span> <span class="bu">len</span>(ridge_path)</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>p_ridge <span class="op">=</span> all_pca[<span class="dv">0</span>:n_ridge]</span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>p_sgd <span class="op">=</span> all_pca[n_ridge:]</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">6</span>))</span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot Ridge Trajectory</span></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>plt.plot(p_ridge[:,<span class="dv">0</span>], p_ridge[:,<span class="dv">1</span>], <span class="st">'r--'</span>, linewidth<span class="op">=</span><span class="dv">3</span>, label<span class="op">=</span><span class="vs">r"Ridge Path ($\lambda: \infty \to 0$)"</span>)</span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a><span class="co"># Mark direction of Ridge</span></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a>plt.arrow(p_ridge[<span class="dv">10</span>,<span class="dv">0</span>], p_ridge[<span class="dv">10</span>,<span class="dv">1</span>], p_ridge[<span class="dv">11</span>,<span class="dv">0</span>]<span class="op">-</span>p_ridge[<span class="dv">10</span>,<span class="dv">0</span>], p_ridge[<span class="dv">11</span>,<span class="dv">1</span>]<span class="op">-</span>p_ridge[<span class="dv">10</span>,<span class="dv">1</span>], color<span class="op">=</span><span class="st">'red'</span>, head_width<span class="op">=</span><span class="fl">0.05</span>)</span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot SGD Trajectory</span></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a>plt.plot(p_sgd[:,<span class="dv">0</span>], p_sgd[:,<span class="dv">1</span>], <span class="st">'b-'</span>, linewidth<span class="op">=</span><span class="dv">2</span>, alpha<span class="op">=</span><span class="fl">0.7</span>, label<span class="op">=</span><span class="vs">r"Gradient Descent ($t: 0 \to \infty$)"</span>)</span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="co"># Mark direction of SGD</span></span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a>plt.arrow(p_sgd[<span class="dv">100</span>,<span class="dv">0</span>], p_sgd[<span class="dv">100</span>,<span class="dv">1</span>], p_sgd[<span class="dv">105</span>,<span class="dv">0</span>]<span class="op">-</span>p_sgd[<span class="dv">100</span>,<span class="dv">0</span>], p_sgd[<span class="dv">105</span>,<span class="dv">1</span>]<span class="op">-</span>p_sgd[<span class="dv">100</span>,<span class="dv">1</span>], color<span class="op">=</span><span class="st">'blue'</span>, head_width<span class="op">=</span><span class="fl">0.05</span>)</span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="co"># Start Point</span></span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a>plt.scatter(p_sgd[<span class="dv">0</span>,<span class="dv">0</span>], p_sgd[<span class="dv">0</span>,<span class="dv">1</span>], c<span class="op">=</span><span class="st">'black'</span>, s<span class="op">=</span><span class="dv">100</span>, marker<span class="op">=</span><span class="st">'o'</span>, label<span class="op">=</span><span class="st">"Start (0,0)"</span>)</span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">"The Equivalence of Optimization Time and Regularization Strength"</span>)</span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">"PC1"</span>)</span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">"PC2"</span>)</span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a>plt.legend()</span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a>plt.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-display">
+<p><img src="13_implicit_regularization_files/figure-html/cell-2-output-1.png" width="823" height="523"></p>
+</div>
+</div>
+<p>The plot above shows the Ridge path and the SGD path in a reduced dimensionality space given by the first two principal components.</p>
+<ul>
+<li>The Red Dashed Line is the set of all optimal solutions for every possible Ridge penalty <span class="math inline">\lambda</span>.</li>
+<li>The Blue Solid Line is the path taken by the optimizer over time.</li>
+</ul>
+<p>They are nearly identical! This confirms a fundamental intuition in Deep Learning theory: Time is a Regularizer.</p>
+<ul>
+<li>Stopping early (<span class="math inline">t</span> is small) is mathematically equivalent to high regularization (<span class="math inline">\lambda</span> is large).</li>
+<li>Running forever (<span class="math inline">t \to \infty</span>) corresponds to zero regularization (<span class="math inline">\lambda \to 0</span>).</li>
+</ul>
+</section>
+<section id="early-stopping-as-implicit-regularization" class="level2">
+<h2 class="anchored" data-anchor-id="early-stopping-as-implicit-regularization">5. Early Stopping as Implicit Regularization</h2>
+<p>The simulation above leads us directly to one of the most practical “hacks” in Deep Learning: <strong>Early Stopping</strong>.</p>
+<p>If training for a long time decreases the “effective regularization” (driving the implicit <span class="math inline">\lambda \to 0</span>) and allows complexity to grow, then we can control complexity simply by stopping the training process before it converges!</p>
+<section id="the-mechanism" class="level3">
+<h3 class="anchored" data-anchor-id="the-mechanism">The Mechanism</h3>
+<ol type="1">
+<li><strong>Start at Zero</strong>: The model starts with effectively infinite regularization (<span class="math inline">w=0</span>). The complexity is minimal.</li>
+<li><strong>Training Begins</strong>: As iterations proceed, the weights grow. The “effective <span class="math inline">\lambda</span>” drops. The model starts learning the simplest, most dominant patterns in the data (large principal components).</li>
+<li><strong>The Sweet Spot</strong>: At some iteration <span class="math inline">t^*</span>, the effective regularization strength is optimal for the Test Data. The model has captured the signal but not the noise.</li>
+<li><strong>Overfitting Begins</strong>: As <span class="math inline">t \to \infty</span>, the implicit <span class="math inline">\lambda</span> becomes too small. The optimizer obsessively chases the tiny residual errors in the training set (noise), driving the test error up.</li>
+</ol>
+<p>Much like Ridge regression and Lasso, we need to come up with a method that will allow us to choose <strong>when</strong> to stop. The most common way to do this is with a single train/validation split: use 80% of our training data to learn the gradients and use 20% of the data to check the <strong>out-of-sample</strong> performance of our model at each step.</p>
+<p>The main idea is that early in the SGD process we’re severely underfitting and our validation loss will be high. As time proceeds (or as we loosen the regularization), our validation loss improves. At a certain point, though, we’ll hit the inflection point where our validation loss begins to increase again (overfitting). This is when we want to stop!</p>
+</section>
+<section id="simulation-the-validation-u-shape" class="level3">
+<h3 class="anchored" data-anchor-id="simulation-the-validation-u-shape">Simulation: The Validation “U-Shape”</h3>
+<p>Let’s verify this by checking the Validation Error on our over-parameterized dataset. We will track the Test Error and the Norm of the weights (Complexity) as training progresses.</p>
+<div class="cell" data-execution_count="2">
+<details>
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Generate Test Data</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>y_test <span class="op">=</span> X <span class="op">@</span> w_true <span class="op">+</span> np.random.randn(N) <span class="op">*</span> <span class="fl">0.1</span> <span class="co"># Same X, new noise for generalization test</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Track Train vs Test Error along the SGD path</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>train_errs <span class="op">=</span> []</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>test_errs <span class="op">=</span> []</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>norms <span class="op">=</span> []</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> w_curr <span class="kw">in</span> sgd_path: <span class="co"># using the path computed in prev block</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Train MSE</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    tr_pred <span class="op">=</span> X <span class="op">@</span> w_curr</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    train_errs.append(np.mean((tr_pred <span class="op">-</span> y)<span class="op">**</span><span class="dv">2</span>))</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Test MSE (Generalization)</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    te_pred <span class="op">=</span> X <span class="op">@</span> w_curr</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    test_errs.append(np.mean((te_pred <span class="op">-</span> y_test)<span class="op">**</span><span class="dv">2</span>))</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="co"># L2 Norm</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    norms.append(np.linalg.norm(w_curr))</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Plot</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>fig, ax1 <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">5</span>))</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>color <span class="op">=</span> <span class="st">'tab:red'</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>ax1.set_xlabel(<span class="st">'Iteration (Time) / Inverse Regularization Strength'</span>)</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>ax1.set_ylabel(<span class="st">'Log10 Mean Squared Error'</span>, color<span class="op">=</span>color) </span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="co"># PLOTTING THE LOG OF THE ERRORS NOW</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="co"># We capture the line objects to build a custom legend later</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>lns1 <span class="op">=</span> ax1.plot(np.log10(train_errs), color<span class="op">=</span>color, linestyle<span class="op">=</span><span class="st">'--'</span>, label<span class="op">=</span><span class="st">"Log Train Error"</span>)</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>lns2 <span class="op">=</span> ax1.plot(np.log10(test_errs), color<span class="op">=</span>color, linewidth<span class="op">=</span><span class="dv">3</span>, label<span class="op">=</span><span class="st">"Log Test Error"</span>)</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>ax1.tick_params(axis<span class="op">=</span><span class="st">'y'</span>, labelcolor<span class="op">=</span>color)</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>ax2 <span class="op">=</span> ax1.twinx()  <span class="co"># instantiate a second axes that shares the same x-axis</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>color <span class="op">=</span> <span class="st">'tab:blue'</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>ax2.set_ylabel(<span class="st">'Weight Norm ||w|| (Complexity)'</span>, color<span class="op">=</span>color)  </span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>lns3 <span class="op">=</span> ax2.plot(norms, color<span class="op">=</span>color, alpha<span class="op">=</span><span class="fl">0.6</span>, label<span class="op">=</span><span class="st">"Model Complexity (L2 Norm)"</span>)</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>ax2.tick_params(axis<span class="op">=</span><span class="st">'y'</span>, labelcolor<span class="op">=</span>color)</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="co"># Find minimum test error</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>min_test_idx <span class="op">=</span> np.argmin(test_errs)</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>stop_line <span class="op">=</span> ax1.axvline(min_test_idx, color<span class="op">=</span><span class="st">'green'</span>, linestyle<span class="op">=</span><span class="st">':'</span>, label<span class="op">=</span><span class="st">"Optimal Early Stopping"</span>)</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="co"># Combine all legends from ax1, ax2, and the vertical line</span></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>lns <span class="op">=</span> lns1 <span class="op">+</span> lns2 <span class="op">+</span> lns3 <span class="op">+</span> [stop_line]</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>labs <span class="op">=</span> [l.get_label() <span class="cf">for</span> l <span class="kw">in</span> lns]</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>ax1.legend(lns, labs, loc<span class="op">=</span><span class="st">'upper right'</span>)</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">"Early Stopping: Trading Convergence for Generalization"</span>)</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()  </span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Optimal Stopping Iteration: </span><span class="sc">{</span>min_test_idx<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Zoomed-In Plot around the Minimum</span></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>zoom_window <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>start_idx <span class="op">=</span> <span class="bu">max</span>(<span class="dv">0</span>, min_test_idx <span class="op">-</span> zoom_window)</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>end_idx <span class="op">=</span> <span class="bu">min</span>(<span class="bu">len</span>(test_errs), min_test_idx <span class="op">+</span> zoom_window)</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>steps_zoom <span class="op">=</span> np.arange(start_idx, end_idx)</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">5</span>))</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot Test Error in the zoomed window</span></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>ax.plot(steps_zoom, np.log10([test_errs[i] <span class="cf">for</span> i <span class="kw">in</span> steps_zoom]), color<span class="op">=</span><span class="st">'red'</span>, linewidth<span class="op">=</span><span class="dv">3</span>, label<span class="op">=</span><span class="st">"Log Test Error"</span>)</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="co"># Mark the minimum</span></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>ax.axvline(min_test_idx, color<span class="op">=</span><span class="st">'green'</span>, linestyle<span class="op">=</span><span class="st">':'</span>, linewidth<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"Optimal Stop"</span>)</span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>ax.scatter(min_test_idx, np.log10(test_errs[min_test_idx]), color<span class="op">=</span><span class="st">'green'</span>, s<span class="op">=</span><span class="dv">100</span>, zorder<span class="op">=</span><span class="dv">5</span>)</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">'Iteration'</span>)</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">'Log10 Mean Squared Error'</span>)</span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="ss">f"Zoomed View: The Overfitting Inflection Point (Iter </span><span class="sc">{</span>min_test_idx<span class="sc">}</span><span class="ss">)"</span>)</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-display">
+<p><img src="13_implicit_regularization_files/figure-html/cell-3-output-1.png" width="951" height="470"></p>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Optimal Stopping Iteration: 495</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<p><img src="13_implicit_regularization_files/figure-html/cell-3-output-3.png" width="840" height="449"></p>
+</div>
+</div>
+<p>The optimal model is NOT found where the gradient is zero (<span class="math inline">t \to \infty</span>). The optimal model is found “on the way” there. By stopping early, we implicitly chose the specific regularization strength that generalizes best.</p>
+
+
+<!-- -->
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button', {
+    text: function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+  });
+  clipboard.on('success', function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  });
+  const viewSource = window.document.getElementById('quarto-view-source') ||
+                     window.document.getElementById('quarto-code-tools-source');
+  if (viewSource) {
+    const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+    viewSource.addEventListener("click", function(e) {
+      if (sourceUrl) {
+        // rstudio viewer pane
+        if (/\bcapabilities=\b/.test(window.location)) {
+          window.open(sourceUrl);
+        } else {
+          window.location.href = sourceUrl;
+        }
+      } else {
+        const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+        modal.show();
+      }
+      return false;
+    });
+  }
+  function toggleCodeHandler(show) {
+    return function(e) {
+      const detailsSrc = window.document.querySelectorAll(".cell > details > .sourceCode");
+      for (let i=0; i<detailsSrc.length; i++) {
+        const details = detailsSrc[i].parentElement;
+        if (show) {
+          details.open = true;
+        } else {
+          details.removeAttribute("open");
+        }
+      }
+      const cellCodeDivs = window.document.querySelectorAll(".cell > .sourceCode");
+      const fromCls = show ? "hidden" : "unhidden";
+      const toCls = show ? "unhidden" : "hidden";
+      for (let i=0; i<cellCodeDivs.length; i++) {
+        const codeDiv = cellCodeDivs[i];
+        if (codeDiv.classList.contains(fromCls)) {
+          codeDiv.classList.remove(fromCls);
+          codeDiv.classList.add(toCls);
+        } 
+      }
+      return false;
+    }
+  }
+  const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+  if (hideAllCode) {
+    hideAllCode.addEventListener("click", toggleCodeHandler(false));
+  }
+  const showAllCode = window.document.getElementById("quarto-show-all-code");
+  if (showAllCode) {
+    showAllCode.addEventListener("click", toggleCodeHandler(true));
+  }
+  function tippyHover(el, contentFn) {
+    const config = {
+      allowHTML: true,
+      content: contentFn,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start'
+    };
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      return note.innerHTML;
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../optimization/14_sharp_vs_flat.html" class="pagination-link">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">13: Sharp vs Flat</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../optimization/15_scheduling_convergence.html" class="pagination-link">
+        <span class="nav-page-text">15: Scheduling &amp; Convergence</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="sourceCode" id="cb4" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "14: Implicit Regularization of Stochastic Gradient Descent"</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="an">jupyter:</span><span class="co"> python3</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="fu">## The Mystery of Generalization</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>In classical statistics, if you have a model with $P=1,000,000$ parameters and $N=50,000$ data points, you would expect massive **overfitting**. The model should memorize the training data and fail completely on test data.</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>Yet, Deep Neural Networks ($\text{Parameters} \gg \text{Data}$) generalize remarkably well. Why?</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>As we saw in the previous tab, the noise in stochastic gradient descent allows the optimizer to escape sharp minima and travel towards flat minima which are more likely to generalize well.</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>It turns out that **SGD is not just an optimization algorithm; it is also a Regularizer.**</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>Even without adding an explicit penalty term (like $+\lambda \|w\|^2$) to our loss function, the dynamics of SGD *implicitly* prefer solutions with small norms in the same way as L2 regularization!</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="fu">## 1. The Stochastic Differential Equation (SDE) View</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>To understand why SGD works differently than standard Gradient Descent, we need to stop looking at it as an algorithm and start looking at it as a **physical process**.</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>The standard SGD update rule is:</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>$$ w_{t+1} = w_t - \eta \tilde{g}(w_t) $$</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>where $\tilde{g}(w_t)$ is the stochastic gradient calculated on a mini-batch. We can mathematically decompose this into two parts: the **True Gradient** (signal) and the **variance** of the mini-batch (noise).</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>$$ \tilde{g}(w_t) = \underbrace{\nabla L(w_t)}_{\text{Signal}} + \underbrace{\epsilon_t}_{\text{Noise}} $$</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>If we imagine taking smaller and smaller steps ($\eta \to 0$) but taking more of them, this discrete process turns into a continuous curve described by a **Stochastic Differential Equation (SDE)**:</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>$$ dW_t = \underbrace{-\nabla L(W_t) dt}_{\text{Drift}} + \underbrace{\sqrt{\frac{\eta}{B} \Sigma(W_t)} dB_t}_{\text{Diffusion}} $$</span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a><span class="fu">### Breaking it Down</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>This equation describes a particle moving through a landscape, influenced by two forces:</span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a><span class="ss">1.  </span>**The Drift Terms ($-\nabla L$)**: This is **Gravity**.</span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a><span class="ss">    *   </span>It pulls the weights steadily downhill towards the nearest minimum.</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a><span class="ss">    *   </span>In full-batch Gradient Descent, this is the *only* term that exists.</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a><span class="ss">2.  </span>**The Diffusion Term ($\sqrt{\dots} dB_t$)**: This is **Temperature (Heat)**.</span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a><span class="ss">    *   </span>$dB_t$ represents Brownian Motion—random jittering in all directions.</span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a><span class="ss">    *   </span>Crucially, the magnitude of this jitter is determined by the **Learning Rate ($\eta$)** and the **Noise Covariance ($\Sigma$)**.</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a><span class="fu">## 2. Explicit link to Ridge Regression</span></span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>Let's look at the noise covariance $\Sigma(w_t)$. The noise comes from the variability of gradients across the mini-batch.</span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>For a linear model (Least Squares), the noise covariance is proportional to the Hessian $H$:</span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>$$ \Sigma \approx H $$</span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a>If we analyze the stationary distribution of this SDE, the term acts like a penalty. Specifically, Smith &amp; Le (2018) showed that maximizing the probability path of this SDE is equivalent to minimizing a modified loss function:</span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>$$ \min_w L(w) + \frac{\eta}{4B} \| \nabla L(w) \|^2 $$</span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a><span class="ss">*   </span>$\eta$: Learning Rate</span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a><span class="ss">*   </span>$B$: Batch Size</span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>This is called **Implicit Gradient Regularization**. SGD penalizes **sharp** regions of the loss function (where $\| \nabla L(w) \|^2$ is large) and prefers **flat** regions.</span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a><span class="fu">### Connection to Minimum Norm</span></span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a>For over-parameterized linear regression initialized at zero, SGD converges to the specific solution that solves $Xw=y$ while minimizing the **L2 Euclidean Norm** $\|w\|_2$.</span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>$$ \min \|w\|_2 \quad \text{subject to} \quad Xw = y $$</span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>This is exactly what **Ridge Regression** (L2 Regularization) tries to achieve explicitly!</span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a><span class="fu">## 3. SGD as Implicit Regularization</span></span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>Together, all of this implies a recipe that allows SGD to find generalizable solutions that mimic those that would be given adding explicit L2 regularization to our loss function:</span>
+<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Use SGD with a small (but not too small) learning rate</span>
+<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Use SGD with a small (but not too small) batch size</span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Initialize all unknown parameters at or close to zero</span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>What this means is that fitting models using SGD will seek out more generalizable solution through:</span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Avoiding sharp minima</span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Choosing solutions that mimic that of a Ridge penalty</span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a><span class="fu">## 4. Simulation: Infinite Solutions</span></span>
+<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a>Let's simulate an over-parameterized problem.</span>
+<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a><span class="ss">*   </span>**Data**: $N=50$ samples.</span>
+<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a><span class="ss">*   </span>**Features**: $P=100$ dimensions.</span>
+<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a><span class="ss">*   </span>**True Model**: Only 2 features matter. The other 98 are noise (but correlated noise).</span>
+<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a>In this overparameterized scenario, there are an infinite number of solutions to this system that have exactly zero loss.</span>
+<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>However, there is one solution that we think is best because it represents the **simplest model**:</span>
+<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a>**The Minimum Norm Solution**: The solution $w^*$ that satisfies the equations but has the smallest possible length ($\|w\|_2$). This corresponds to the solution found by **Ridge Regression** (as $\lambda \to 0$).</span>
+<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a>It turns out that SGD starting at $\mathbf 0$ will find this point!  The connection actually runs even deeper:</span>
+<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Let the **path** of solutions defined by a Ridge regression solution be given as the set of coefficients that minimize the following objective:</span>
+<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a>$$\underset{\mathbf w^*}{\min} L(\mathbf w; \mathbf x, y) - \lambda \|\mathbf w \|^2$$</span>
+<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a>where $\lambda$ is the standard Ridge tuning parameter for all values of $\lambda$ between 0 and $\infty$ </span>
+<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Define the coefficient path for SGD under the same loss function without the Ridge penalty with sufficiently small $\eta$ as the steps SGD takes from its starting point at $\mathbf 0$ to its final converged location.</span>
+<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>These two paths will be **startingly similar**!</span>
+<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb4-117"><a href="#cb4-117" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb4-118"><a href="#cb4-118" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb4-119"><a href="#cb4-119" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.decomposition <span class="im">import</span> PCA</span>
+<span id="cb4-120"><a href="#cb4-120" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> Ridge</span>
+<span id="cb4-121"><a href="#cb4-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-122"><a href="#cb4-122" aria-hidden="true" tabindex="-1"></a>np.random.seed(<span class="dv">42</span>)</span>
+<span id="cb4-123"><a href="#cb4-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-124"><a href="#cb4-124" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Setup Over-parameterized Linear Problem</span></span>
+<span id="cb4-125"><a href="#cb4-125" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">50</span></span>
+<span id="cb4-126"><a href="#cb4-126" aria-hidden="true" tabindex="-1"></a>P <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb4-127"><a href="#cb4-127" aria-hidden="true" tabindex="-1"></a>Z <span class="op">=</span> np.random.randn(N, P)</span>
+<span id="cb4-128"><a href="#cb4-128" aria-hidden="true" tabindex="-1"></a>Cov <span class="op">=</span> np.random.randn(P, P)</span>
+<span id="cb4-129"><a href="#cb4-129" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> Z <span class="op">@</span> Cov</span>
+<span id="cb4-130"><a href="#cb4-130" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> (X <span class="op">-</span> X.mean(axis<span class="op">=</span><span class="dv">0</span>)) <span class="op">/</span> (X.std(axis<span class="op">=</span><span class="dv">0</span>) <span class="op">+</span> <span class="fl">1e-8</span>)</span>
+<span id="cb4-131"><a href="#cb4-131" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-132"><a href="#cb4-132" aria-hidden="true" tabindex="-1"></a>w_true <span class="op">=</span> np.zeros(P)</span>
+<span id="cb4-133"><a href="#cb4-133" aria-hidden="true" tabindex="-1"></a>w_true[<span class="dv">0</span>] <span class="op">=</span> <span class="fl">3.0</span></span>
+<span id="cb4-134"><a href="#cb4-134" aria-hidden="true" tabindex="-1"></a>w_true[<span class="dv">1</span>] <span class="op">=</span> <span class="op">-</span><span class="fl">2.0</span></span>
+<span id="cb4-135"><a href="#cb4-135" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> X <span class="op">@</span> w_true <span class="op">+</span> np.random.randn(N) <span class="op">*</span> <span class="fl">0.1</span></span>
+<span id="cb4-136"><a href="#cb4-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-137"><a href="#cb4-137" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Compute Ridge Path (Lambda: Infinity -&gt; Zero)</span></span>
+<span id="cb4-138"><a href="#cb4-138" aria-hidden="true" tabindex="-1"></a><span class="co"># We use logspace to span a huge range of lambdas</span></span>
+<span id="cb4-139"><a href="#cb4-139" aria-hidden="true" tabindex="-1"></a>lambdas <span class="op">=</span> np.logspace(<span class="dv">4</span>, <span class="op">-</span><span class="dv">5</span>, <span class="dv">100</span>)</span>
+<span id="cb4-140"><a href="#cb4-140" aria-hidden="true" tabindex="-1"></a>ridge_path <span class="op">=</span> []</span>
+<span id="cb4-141"><a href="#cb4-141" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> lam <span class="kw">in</span> lambdas:</span>
+<span id="cb4-142"><a href="#cb4-142" aria-hidden="true" tabindex="-1"></a>    model <span class="op">=</span> Ridge(alpha<span class="op">=</span>lam, fit_intercept<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb4-143"><a href="#cb4-143" aria-hidden="true" tabindex="-1"></a>    model.fit(X, y)</span>
+<span id="cb4-144"><a href="#cb4-144" aria-hidden="true" tabindex="-1"></a>    ridge_path.append(model.coef_)</span>
+<span id="cb4-145"><a href="#cb4-145" aria-hidden="true" tabindex="-1"></a>ridge_path <span class="op">=</span> np.array(ridge_path)</span>
+<span id="cb4-146"><a href="#cb4-146" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-147"><a href="#cb4-147" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Compute SGD Path (Time: 0 -&gt; Max)</span></span>
+<span id="cb4-148"><a href="#cb4-148" aria-hidden="true" tabindex="-1"></a><span class="co"># Use a very small learning rate to approximate continuous gradient flow</span></span>
+<span id="cb4-149"><a href="#cb4-149" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> np.zeros(P)</span>
+<span id="cb4-150"><a href="#cb4-150" aria-hidden="true" tabindex="-1"></a>sgd_path <span class="op">=</span> [w.copy()]</span>
+<span id="cb4-151"><a href="#cb4-151" aria-hidden="true" tabindex="-1"></a>lr <span class="op">=</span> <span class="fl">0.001</span></span>
+<span id="cb4-152"><a href="#cb4-152" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> <span class="dv">10000</span></span>
+<span id="cb4-153"><a href="#cb4-153" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-154"><a href="#cb4-154" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(steps):</span>
+<span id="cb4-155"><a href="#cb4-155" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Full batch for cleaner visualization to match theory, </span></span>
+<span id="cb4-156"><a href="#cb4-156" aria-hidden="true" tabindex="-1"></a>    <span class="co"># but works with mini-batch too (just noisier)</span></span>
+<span id="cb4-157"><a href="#cb4-157" aria-hidden="true" tabindex="-1"></a>    grad <span class="op">=</span> X.T <span class="op">@</span> (X <span class="op">@</span> w <span class="op">-</span> y)</span>
+<span id="cb4-158"><a href="#cb4-158" aria-hidden="true" tabindex="-1"></a>    w <span class="op">=</span> w <span class="op">-</span> lr <span class="op">*</span> grad</span>
+<span id="cb4-159"><a href="#cb4-159" aria-hidden="true" tabindex="-1"></a>    sgd_path.append(w.copy())</span>
+<span id="cb4-160"><a href="#cb4-160" aria-hidden="true" tabindex="-1"></a>sgd_path <span class="op">=</span> np.array(sgd_path)</span>
+<span id="cb4-161"><a href="#cb4-161" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-162"><a href="#cb4-162" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Visualization via PCA</span></span>
+<span id="cb4-163"><a href="#cb4-163" aria-hidden="true" tabindex="-1"></a><span class="co"># Combine data to learn common projection</span></span>
+<span id="cb4-164"><a href="#cb4-164" aria-hidden="true" tabindex="-1"></a>combined_data <span class="op">=</span> np.vstack([ridge_path, sgd_path])</span>
+<span id="cb4-165"><a href="#cb4-165" aria-hidden="true" tabindex="-1"></a>pca <span class="op">=</span> PCA(n_components<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb4-166"><a href="#cb4-166" aria-hidden="true" tabindex="-1"></a>all_pca <span class="op">=</span> pca.fit_transform(combined_data)</span>
+<span id="cb4-167"><a href="#cb4-167" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-168"><a href="#cb4-168" aria-hidden="true" tabindex="-1"></a>n_ridge <span class="op">=</span> <span class="bu">len</span>(ridge_path)</span>
+<span id="cb4-169"><a href="#cb4-169" aria-hidden="true" tabindex="-1"></a>p_ridge <span class="op">=</span> all_pca[<span class="dv">0</span>:n_ridge]</span>
+<span id="cb4-170"><a href="#cb4-170" aria-hidden="true" tabindex="-1"></a>p_sgd <span class="op">=</span> all_pca[n_ridge:]</span>
+<span id="cb4-171"><a href="#cb4-171" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-172"><a href="#cb4-172" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">6</span>))</span>
+<span id="cb4-173"><a href="#cb4-173" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-174"><a href="#cb4-174" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot Ridge Trajectory</span></span>
+<span id="cb4-175"><a href="#cb4-175" aria-hidden="true" tabindex="-1"></a>plt.plot(p_ridge[:,<span class="dv">0</span>], p_ridge[:,<span class="dv">1</span>], <span class="st">'r--'</span>, linewidth<span class="op">=</span><span class="dv">3</span>, label<span class="op">=</span><span class="vs">r"Ridge Path ($\lambda: \infty \to 0$)"</span>)</span>
+<span id="cb4-176"><a href="#cb4-176" aria-hidden="true" tabindex="-1"></a><span class="co"># Mark direction of Ridge</span></span>
+<span id="cb4-177"><a href="#cb4-177" aria-hidden="true" tabindex="-1"></a>plt.arrow(p_ridge[<span class="dv">10</span>,<span class="dv">0</span>], p_ridge[<span class="dv">10</span>,<span class="dv">1</span>], p_ridge[<span class="dv">11</span>,<span class="dv">0</span>]<span class="op">-</span>p_ridge[<span class="dv">10</span>,<span class="dv">0</span>], p_ridge[<span class="dv">11</span>,<span class="dv">1</span>]<span class="op">-</span>p_ridge[<span class="dv">10</span>,<span class="dv">1</span>], color<span class="op">=</span><span class="st">'red'</span>, head_width<span class="op">=</span><span class="fl">0.05</span>)</span>
+<span id="cb4-178"><a href="#cb4-178" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-179"><a href="#cb4-179" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot SGD Trajectory</span></span>
+<span id="cb4-180"><a href="#cb4-180" aria-hidden="true" tabindex="-1"></a>plt.plot(p_sgd[:,<span class="dv">0</span>], p_sgd[:,<span class="dv">1</span>], <span class="st">'b-'</span>, linewidth<span class="op">=</span><span class="dv">2</span>, alpha<span class="op">=</span><span class="fl">0.7</span>, label<span class="op">=</span><span class="vs">r"Gradient Descent ($t: 0 \to \infty$)"</span>)</span>
+<span id="cb4-181"><a href="#cb4-181" aria-hidden="true" tabindex="-1"></a><span class="co"># Mark direction of SGD</span></span>
+<span id="cb4-182"><a href="#cb4-182" aria-hidden="true" tabindex="-1"></a>plt.arrow(p_sgd[<span class="dv">100</span>,<span class="dv">0</span>], p_sgd[<span class="dv">100</span>,<span class="dv">1</span>], p_sgd[<span class="dv">105</span>,<span class="dv">0</span>]<span class="op">-</span>p_sgd[<span class="dv">100</span>,<span class="dv">0</span>], p_sgd[<span class="dv">105</span>,<span class="dv">1</span>]<span class="op">-</span>p_sgd[<span class="dv">100</span>,<span class="dv">1</span>], color<span class="op">=</span><span class="st">'blue'</span>, head_width<span class="op">=</span><span class="fl">0.05</span>)</span>
+<span id="cb4-183"><a href="#cb4-183" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-184"><a href="#cb4-184" aria-hidden="true" tabindex="-1"></a><span class="co"># Start Point</span></span>
+<span id="cb4-185"><a href="#cb4-185" aria-hidden="true" tabindex="-1"></a>plt.scatter(p_sgd[<span class="dv">0</span>,<span class="dv">0</span>], p_sgd[<span class="dv">0</span>,<span class="dv">1</span>], c<span class="op">=</span><span class="st">'black'</span>, s<span class="op">=</span><span class="dv">100</span>, marker<span class="op">=</span><span class="st">'o'</span>, label<span class="op">=</span><span class="st">"Start (0,0)"</span>)</span>
+<span id="cb4-186"><a href="#cb4-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-187"><a href="#cb4-187" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">"The Equivalence of Optimization Time and Regularization Strength"</span>)</span>
+<span id="cb4-188"><a href="#cb4-188" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">"PC1"</span>)</span>
+<span id="cb4-189"><a href="#cb4-189" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">"PC2"</span>)</span>
+<span id="cb4-190"><a href="#cb4-190" aria-hidden="true" tabindex="-1"></a>plt.legend()</span>
+<span id="cb4-191"><a href="#cb4-191" aria-hidden="true" tabindex="-1"></a>plt.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb4-192"><a href="#cb4-192" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb4-193"><a href="#cb4-193" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-194"><a href="#cb4-194" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-195"><a href="#cb4-195" aria-hidden="true" tabindex="-1"></a>The plot above shows the Ridge path and the SGD path in a reduced dimensionality space given by the first two principal components.</span>
+<span id="cb4-196"><a href="#cb4-196" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-197"><a href="#cb4-197" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The Red Dashed Line is the set of all optimal solutions for every possible Ridge penalty $\lambda$.</span>
+<span id="cb4-198"><a href="#cb4-198" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The Blue Solid Line is the path taken by the optimizer over time.</span>
+<span id="cb4-199"><a href="#cb4-199" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-200"><a href="#cb4-200" aria-hidden="true" tabindex="-1"></a>They are nearly identical! This confirms a fundamental intuition in Deep Learning theory: Time is a Regularizer.</span>
+<span id="cb4-201"><a href="#cb4-201" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-202"><a href="#cb4-202" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Stopping early ($t$ is small) is mathematically equivalent to high regularization ($\lambda$ is large).</span>
+<span id="cb4-203"><a href="#cb4-203" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Running forever ($t \to \infty$) corresponds to zero regularization ($\lambda \to 0$).</span>
+<span id="cb4-204"><a href="#cb4-204" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-205"><a href="#cb4-205" aria-hidden="true" tabindex="-1"></a><span class="fu">## 5. Early Stopping as Implicit Regularization</span></span>
+<span id="cb4-206"><a href="#cb4-206" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-207"><a href="#cb4-207" aria-hidden="true" tabindex="-1"></a>The simulation above leads us directly to one of the most practical "hacks" in Deep Learning: **Early Stopping**.</span>
+<span id="cb4-208"><a href="#cb4-208" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-209"><a href="#cb4-209" aria-hidden="true" tabindex="-1"></a>If training for a long time decreases the "effective regularization" (driving the implicit $\lambda \to 0$) and allows complexity to grow, then we can control complexity simply by stopping the training process before it converges!</span>
+<span id="cb4-210"><a href="#cb4-210" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-211"><a href="#cb4-211" aria-hidden="true" tabindex="-1"></a><span class="fu">### The Mechanism</span></span>
+<span id="cb4-212"><a href="#cb4-212" aria-hidden="true" tabindex="-1"></a><span class="ss">1.  </span>**Start at Zero**: The model starts with effectively infinite regularization ($w=0$). The complexity is minimal.</span>
+<span id="cb4-213"><a href="#cb4-213" aria-hidden="true" tabindex="-1"></a><span class="ss">2.  </span>**Training Begins**: As iterations proceed, the weights grow. The "effective $\lambda$" drops. The model starts learning the simplest, most dominant patterns in the data (large principal components).</span>
+<span id="cb4-214"><a href="#cb4-214" aria-hidden="true" tabindex="-1"></a><span class="ss">3.  </span>**The Sweet Spot**: At some iteration $t^*$, the effective regularization strength is optimal for the Test Data. The model has captured the signal but not the noise.</span>
+<span id="cb4-215"><a href="#cb4-215" aria-hidden="true" tabindex="-1"></a><span class="ss">4.  </span>**Overfitting Begins**: As $t \to \infty$, the implicit $\lambda$ becomes too small. The optimizer obsessively chases the tiny residual errors in the training set (noise), driving the test error up.</span>
+<span id="cb4-216"><a href="#cb4-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-217"><a href="#cb4-217" aria-hidden="true" tabindex="-1"></a>Much like Ridge regression and Lasso, we need to come up with a method that will allow us to choose **when** to stop.  The most common way to do this is with a single train/validation split: use 80% of our training data to learn the gradients and use 20% of the data to check the **out-of-sample** performance of our model at each step.</span>
+<span id="cb4-218"><a href="#cb4-218" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-219"><a href="#cb4-219" aria-hidden="true" tabindex="-1"></a>The main idea is that early in the SGD process we're severely underfitting and our validation loss will be high.  As time proceeds (or as we loosen the regularization), our validation loss improves.  At a certain point, though, we'll hit the inflection point where our validation loss begins to increase again (overfitting).  This is when we want to stop!</span>
+<span id="cb4-220"><a href="#cb4-220" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-221"><a href="#cb4-221" aria-hidden="true" tabindex="-1"></a><span class="fu">### Simulation: The Validation "U-Shape"</span></span>
+<span id="cb4-222"><a href="#cb4-222" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-223"><a href="#cb4-223" aria-hidden="true" tabindex="-1"></a>Let's verify this by checking the Validation Error on our over-parameterized dataset. We will track the Test Error and the Norm of the weights (Complexity) as training progresses.</span>
+<span id="cb4-224"><a href="#cb4-224" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-227"><a href="#cb4-227" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb4-228"><a href="#cb4-228" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Generate Test Data</span></span>
+<span id="cb4-229"><a href="#cb4-229" aria-hidden="true" tabindex="-1"></a>y_test <span class="op">=</span> X <span class="op">@</span> w_true <span class="op">+</span> np.random.randn(N) <span class="op">*</span> <span class="fl">0.1</span> <span class="co"># Same X, new noise for generalization test</span></span>
+<span id="cb4-230"><a href="#cb4-230" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-231"><a href="#cb4-231" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Track Train vs Test Error along the SGD path</span></span>
+<span id="cb4-232"><a href="#cb4-232" aria-hidden="true" tabindex="-1"></a>train_errs <span class="op">=</span> []</span>
+<span id="cb4-233"><a href="#cb4-233" aria-hidden="true" tabindex="-1"></a>test_errs <span class="op">=</span> []</span>
+<span id="cb4-234"><a href="#cb4-234" aria-hidden="true" tabindex="-1"></a>norms <span class="op">=</span> []</span>
+<span id="cb4-235"><a href="#cb4-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-236"><a href="#cb4-236" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> w_curr <span class="kw">in</span> sgd_path: <span class="co"># using the path computed in prev block</span></span>
+<span id="cb4-237"><a href="#cb4-237" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Train MSE</span></span>
+<span id="cb4-238"><a href="#cb4-238" aria-hidden="true" tabindex="-1"></a>    tr_pred <span class="op">=</span> X <span class="op">@</span> w_curr</span>
+<span id="cb4-239"><a href="#cb4-239" aria-hidden="true" tabindex="-1"></a>    train_errs.append(np.mean((tr_pred <span class="op">-</span> y)<span class="op">**</span><span class="dv">2</span>))</span>
+<span id="cb4-240"><a href="#cb4-240" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb4-241"><a href="#cb4-241" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Test MSE (Generalization)</span></span>
+<span id="cb4-242"><a href="#cb4-242" aria-hidden="true" tabindex="-1"></a>    te_pred <span class="op">=</span> X <span class="op">@</span> w_curr</span>
+<span id="cb4-243"><a href="#cb4-243" aria-hidden="true" tabindex="-1"></a>    test_errs.append(np.mean((te_pred <span class="op">-</span> y_test)<span class="op">**</span><span class="dv">2</span>))</span>
+<span id="cb4-244"><a href="#cb4-244" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb4-245"><a href="#cb4-245" aria-hidden="true" tabindex="-1"></a>    <span class="co"># L2 Norm</span></span>
+<span id="cb4-246"><a href="#cb4-246" aria-hidden="true" tabindex="-1"></a>    norms.append(np.linalg.norm(w_curr))</span>
+<span id="cb4-247"><a href="#cb4-247" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-248"><a href="#cb4-248" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Plot</span></span>
+<span id="cb4-249"><a href="#cb4-249" aria-hidden="true" tabindex="-1"></a>fig, ax1 <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">5</span>))</span>
+<span id="cb4-250"><a href="#cb4-250" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-251"><a href="#cb4-251" aria-hidden="true" tabindex="-1"></a>color <span class="op">=</span> <span class="st">'tab:red'</span></span>
+<span id="cb4-252"><a href="#cb4-252" aria-hidden="true" tabindex="-1"></a>ax1.set_xlabel(<span class="st">'Iteration (Time) / Inverse Regularization Strength'</span>)</span>
+<span id="cb4-253"><a href="#cb4-253" aria-hidden="true" tabindex="-1"></a>ax1.set_ylabel(<span class="st">'Log10 Mean Squared Error'</span>, color<span class="op">=</span>color) </span>
+<span id="cb4-254"><a href="#cb4-254" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-255"><a href="#cb4-255" aria-hidden="true" tabindex="-1"></a><span class="co"># PLOTTING THE LOG OF THE ERRORS NOW</span></span>
+<span id="cb4-256"><a href="#cb4-256" aria-hidden="true" tabindex="-1"></a><span class="co"># We capture the line objects to build a custom legend later</span></span>
+<span id="cb4-257"><a href="#cb4-257" aria-hidden="true" tabindex="-1"></a>lns1 <span class="op">=</span> ax1.plot(np.log10(train_errs), color<span class="op">=</span>color, linestyle<span class="op">=</span><span class="st">'--'</span>, label<span class="op">=</span><span class="st">"Log Train Error"</span>)</span>
+<span id="cb4-258"><a href="#cb4-258" aria-hidden="true" tabindex="-1"></a>lns2 <span class="op">=</span> ax1.plot(np.log10(test_errs), color<span class="op">=</span>color, linewidth<span class="op">=</span><span class="dv">3</span>, label<span class="op">=</span><span class="st">"Log Test Error"</span>)</span>
+<span id="cb4-259"><a href="#cb4-259" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-260"><a href="#cb4-260" aria-hidden="true" tabindex="-1"></a>ax1.tick_params(axis<span class="op">=</span><span class="st">'y'</span>, labelcolor<span class="op">=</span>color)</span>
+<span id="cb4-261"><a href="#cb4-261" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-262"><a href="#cb4-262" aria-hidden="true" tabindex="-1"></a>ax2 <span class="op">=</span> ax1.twinx()  <span class="co"># instantiate a second axes that shares the same x-axis</span></span>
+<span id="cb4-263"><a href="#cb4-263" aria-hidden="true" tabindex="-1"></a>color <span class="op">=</span> <span class="st">'tab:blue'</span></span>
+<span id="cb4-264"><a href="#cb4-264" aria-hidden="true" tabindex="-1"></a>ax2.set_ylabel(<span class="st">'Weight Norm ||w|| (Complexity)'</span>, color<span class="op">=</span>color)  </span>
+<span id="cb4-265"><a href="#cb4-265" aria-hidden="true" tabindex="-1"></a>lns3 <span class="op">=</span> ax2.plot(norms, color<span class="op">=</span>color, alpha<span class="op">=</span><span class="fl">0.6</span>, label<span class="op">=</span><span class="st">"Model Complexity (L2 Norm)"</span>)</span>
+<span id="cb4-266"><a href="#cb4-266" aria-hidden="true" tabindex="-1"></a>ax2.tick_params(axis<span class="op">=</span><span class="st">'y'</span>, labelcolor<span class="op">=</span>color)</span>
+<span id="cb4-267"><a href="#cb4-267" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-268"><a href="#cb4-268" aria-hidden="true" tabindex="-1"></a><span class="co"># Find minimum test error</span></span>
+<span id="cb4-269"><a href="#cb4-269" aria-hidden="true" tabindex="-1"></a>min_test_idx <span class="op">=</span> np.argmin(test_errs)</span>
+<span id="cb4-270"><a href="#cb4-270" aria-hidden="true" tabindex="-1"></a>stop_line <span class="op">=</span> ax1.axvline(min_test_idx, color<span class="op">=</span><span class="st">'green'</span>, linestyle<span class="op">=</span><span class="st">':'</span>, label<span class="op">=</span><span class="st">"Optimal Early Stopping"</span>)</span>
+<span id="cb4-271"><a href="#cb4-271" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-272"><a href="#cb4-272" aria-hidden="true" tabindex="-1"></a><span class="co"># Combine all legends from ax1, ax2, and the vertical line</span></span>
+<span id="cb4-273"><a href="#cb4-273" aria-hidden="true" tabindex="-1"></a>lns <span class="op">=</span> lns1 <span class="op">+</span> lns2 <span class="op">+</span> lns3 <span class="op">+</span> [stop_line]</span>
+<span id="cb4-274"><a href="#cb4-274" aria-hidden="true" tabindex="-1"></a>labs <span class="op">=</span> [l.get_label() <span class="cf">for</span> l <span class="kw">in</span> lns]</span>
+<span id="cb4-275"><a href="#cb4-275" aria-hidden="true" tabindex="-1"></a>ax1.legend(lns, labs, loc<span class="op">=</span><span class="st">'upper right'</span>)</span>
+<span id="cb4-276"><a href="#cb4-276" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-277"><a href="#cb4-277" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">"Early Stopping: Trading Convergence for Generalization"</span>)</span>
+<span id="cb4-278"><a href="#cb4-278" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()  </span>
+<span id="cb4-279"><a href="#cb4-279" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb4-280"><a href="#cb4-280" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Optimal Stopping Iteration: </span><span class="sc">{</span>min_test_idx<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb4-281"><a href="#cb4-281" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-282"><a href="#cb4-282" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Zoomed-In Plot around the Minimum</span></span>
+<span id="cb4-283"><a href="#cb4-283" aria-hidden="true" tabindex="-1"></a>zoom_window <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb4-284"><a href="#cb4-284" aria-hidden="true" tabindex="-1"></a>start_idx <span class="op">=</span> <span class="bu">max</span>(<span class="dv">0</span>, min_test_idx <span class="op">-</span> zoom_window)</span>
+<span id="cb4-285"><a href="#cb4-285" aria-hidden="true" tabindex="-1"></a>end_idx <span class="op">=</span> <span class="bu">min</span>(<span class="bu">len</span>(test_errs), min_test_idx <span class="op">+</span> zoom_window)</span>
+<span id="cb4-286"><a href="#cb4-286" aria-hidden="true" tabindex="-1"></a>steps_zoom <span class="op">=</span> np.arange(start_idx, end_idx)</span>
+<span id="cb4-287"><a href="#cb4-287" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-288"><a href="#cb4-288" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">5</span>))</span>
+<span id="cb4-289"><a href="#cb4-289" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-290"><a href="#cb4-290" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot Test Error in the zoomed window</span></span>
+<span id="cb4-291"><a href="#cb4-291" aria-hidden="true" tabindex="-1"></a>ax.plot(steps_zoom, np.log10([test_errs[i] <span class="cf">for</span> i <span class="kw">in</span> steps_zoom]), color<span class="op">=</span><span class="st">'red'</span>, linewidth<span class="op">=</span><span class="dv">3</span>, label<span class="op">=</span><span class="st">"Log Test Error"</span>)</span>
+<span id="cb4-292"><a href="#cb4-292" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-293"><a href="#cb4-293" aria-hidden="true" tabindex="-1"></a><span class="co"># Mark the minimum</span></span>
+<span id="cb4-294"><a href="#cb4-294" aria-hidden="true" tabindex="-1"></a>ax.axvline(min_test_idx, color<span class="op">=</span><span class="st">'green'</span>, linestyle<span class="op">=</span><span class="st">':'</span>, linewidth<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"Optimal Stop"</span>)</span>
+<span id="cb4-295"><a href="#cb4-295" aria-hidden="true" tabindex="-1"></a>ax.scatter(min_test_idx, np.log10(test_errs[min_test_idx]), color<span class="op">=</span><span class="st">'green'</span>, s<span class="op">=</span><span class="dv">100</span>, zorder<span class="op">=</span><span class="dv">5</span>)</span>
+<span id="cb4-296"><a href="#cb4-296" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-297"><a href="#cb4-297" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">'Iteration'</span>)</span>
+<span id="cb4-298"><a href="#cb4-298" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">'Log10 Mean Squared Error'</span>)</span>
+<span id="cb4-299"><a href="#cb4-299" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="ss">f"Zoomed View: The Overfitting Inflection Point (Iter </span><span class="sc">{</span>min_test_idx<span class="sc">}</span><span class="ss">)"</span>)</span>
+<span id="cb4-300"><a href="#cb4-300" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb4-301"><a href="#cb4-301" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb4-302"><a href="#cb4-302" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-303"><a href="#cb4-303" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb4-304"><a href="#cb4-304" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-305"><a href="#cb4-305" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-306"><a href="#cb4-306" aria-hidden="true" tabindex="-1"></a>The optimal model is NOT found where the gradient is zero ($t \to \infty$). The optimal model is found "on the way" there. By stopping early, we implicitly chose the specific regularization strength that generalizes best.</span>
+</code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+</body></html>

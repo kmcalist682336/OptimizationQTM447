@@ -1,0 +1,56 @@
+{
+  "optimization/02_gradients_jacobians_hessians.qmd": {
+    "02_gradients_jacobians_hessians.html": "4ccf6d0b"
+  },
+  "optimization/08_newtons_method.qmd": {
+    "08_newtons_method.html": "6b1eec78"
+  },
+  "optimization/04_binary_logistic_derivatives.qmd": {
+    "04_binary_logistic_derivatives.html": "b2e6ea30"
+  },
+  "optimization/01_matrix_derivatives.qmd": {
+    "01_matrix_derivatives.html": "7264c2ce"
+  },
+  "optimization/00_overview.qmd": {
+    "00_overview.html": "35b17bf7"
+  },
+  "optimization/07_stepsize_and_pathologies.qmd": {
+    "07_stepsize_and_pathologies.html": "bcd80181"
+  },
+  "optimization/03_comp_graphs_chain_rule.qmd": {
+    "03_comp_graphs_chain_rule.html": "29a22014"
+  },
+  "optimization/05_multinomial_logistic_derivatives.qmd": {
+    "05_multinomial_logistic_derivatives.html": "d683a3f7"
+  },
+  "optimization/06_gradient_descent.qmd": {
+    "06_gradient_descent.html": "80ac1156"
+  },
+  "index.qmd": {
+    "index.html": "d2584e19"
+  },
+  "optimization/09_momentum.qmd": {
+    "09_momentum.html": "d1a0ab46"
+  },
+  "optimization/10_adaptive_gradients.qmd": {
+    "10_adaptive_gradients.html": "ab67fdcc"
+  },
+  "optimization/11_adam.qmd": {
+    "11_adam.html": "2285d06c"
+  },
+  "optimization/12_stochastic_gradient_descent.qmd": {
+    "12_stochastic_gradient_descent.html": "2492d03a"
+  },
+  "optimization/13_implicit_regularization.qmd": {
+    "13_implicit_regularization.html": "4a991e47"
+  },
+  "optimization/14_sharp_vs_flat.qmd": {
+    "14_sharp_vs_flat.html": "3298284c"
+  },
+  "optimization/15_scheduling_convergence.qmd": {
+    "15_scheduling_convergence.html": "d0c59784"
+  },
+  "optimization/16_batch_norm.qmd": {
+    "16_batch_norm.html": "95ed5cfe"
+  }
+}
